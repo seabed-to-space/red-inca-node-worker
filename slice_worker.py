@@ -16,7 +16,10 @@ DTYPE = torch.float16 if DEVICE == "cuda" else torch.float32
 app = FastAPI(title=f"Red Inca Tensor Slice Worker [{START_LAYER}:{END_LAYER}]")
 
 config = AutoConfig.from_pretrained(MODEL_ID)
-full_model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=DTYPE) #Loaded to RAM before slicing.
+#full_model = AutoModelForCausalLM.from_pretrained(MODEL_ID, torch_dtype=DTYPE) #It was loaded to RAM before slicing, and it was giving runtime error as port 8000 was already killed by excessive RAM usage.
+full_model = AutoModelForCausalLM.from_pretrained(
+    MODEL_ID, dtype=DTYPE, low_cpu_mem_usage=True
+)
 
 # Extract ONLY assigned intermediate layers (Zero-Knowledge isolation)
 sliced_layers = torch.nn.ModuleList(full_model.model.layers[START_LAYER:END_LAYER]).to(DEVICE).eval()
